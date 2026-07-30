@@ -1,3 +1,4 @@
+import os
 from flask import Flask, jsonify, request
 import db
 from validators import (
@@ -16,18 +17,58 @@ db.init_db()
 
 @app.errorhandler(ValidationError)
 def handle_validation_error(err):
+    body = {'error': 'ValidationError', 'message': err.message}
+    if err.field is not None:
+        body['field'] = err.field
+    return jsonify(body), 400
+
+
+@app.errorhandler(404)
+def handle_not_found(err):
     return jsonify({
-        'error': 'ValidationError',
-        'message': err.message,
-        'field': err.field
-    }), 400
+        'error': 'NotFound',
+        'message': 'The requested resource was not found'
+    }), 404
+
+
+@app.errorhandler(405)
+def handle_method_not_allowed(err):
+    return jsonify({
+        'error': 'MethodNotAllowed',
+        'message': 'That HTTP method is not supported on this route'
+    }), 405
+
+
+@app.errorhandler(500)
+def handle_internal_error(err):
+    return jsonify({
+        'error': 'InternalServerError',
+        'message': 'An unexpected server error occurred'
+    }), 500
+
+
+@app.errorhandler(Exception)
+def handle_unexpected_error(err):
+    app.logger.exception(err)
+    return jsonify({
+        'error': 'InternalServerError',
+        'message': 'An unexpected server error occurred'
+    }), 500
+
+
+def not_found_issue(issue_id):
+    return jsonify({
+        'error': 'NotFound',
+        'message': f'Issue with id {issue_id} does not exist'
+    }), 404
 
 
 @app.get('/')
 def home():
     return jsonify({
+        'data': None,
         'message': 'Welcome to the Community Issue Reporter API'
-    })
+    }), 200
 
 
 @app.get('/health')
@@ -115,10 +156,7 @@ def get_issue(issue_id):
     )
 
     if issue is None:
-        return jsonify({
-            'error': 'NotFound',
-            'message': f'Issue with id {issue_id} does not exist'
-        }), 404
+        return not_found_issue(issue_id)
 
     return jsonify({
         'data': issue,
@@ -135,10 +173,7 @@ def update_issue(issue_id):
     )
 
     if issue is None:
-        return jsonify({
-            'error': 'NotFound',
-            'message': f'Issue with id {issue_id} does not exist'
-        }), 404
+        return not_found_issue(issue_id)
 
     data = request.get_json(silent=True)
 
@@ -181,17 +216,15 @@ def delete_issue(issue_id):
     )
 
     if issue is None:
-        return jsonify({
-            'error': 'NotFound',
-            'message': f'Issue with id {issue_id} does not exist'
-        }), 404
+        return not_found_issue(issue_id)
 
     db.execute_db('DELETE FROM issues WHERE id = ?', (issue_id,))
 
     return jsonify({
+        'data': None,
         'message': f'Issue with id {issue_id} deleted successfully'
     }), 200
 
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1')
