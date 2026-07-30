@@ -47,9 +47,26 @@ def validate_create(data):
     if not isinstance(data, dict):
         raise ValidationError('Request body must be a JSON object')
 
+    allowed_fields = set(REQUIRED_FIELDS) | {
+        'status',
+        'priority',
+    }
+
+    for field in data:
+        if field not in allowed_fields:
+            raise ValidationError(
+                f'{field} is not a supported field',
+                field,
+            )
+
     for field in REQUIRED_FIELDS:
-        if field not in data or not str(data[field]).strip():
-            raise ValidationError(f'{field} is required', field)
+        if field not in data:
+            raise ValidationError(
+                f'{field} is required',
+                field,
+            )
+
+        _validate_string(data[field], field)
 
     _validate_length(data['title'], 'title', 3, 100)
     _validate_length(data['description'], 'description', 10, 1000)
@@ -132,8 +149,26 @@ def validate_update(data):
     return data
 
 
+def _validate_string(value, field):
+    if not isinstance(value, str):
+        raise ValidationError(
+            f'{field} must be a string',
+            field,
+        )
+
+    value = value.strip()
+
+    if not value:
+        raise ValidationError(
+            f'{field} is required',
+            field,
+        )
+
+    return value
+
+
 def _validate_length(value, field, min_len, max_len):
-    value = str(value).strip()
+    value = _validate_string(value, field)
 
     if not (min_len <= len(value) <= max_len):
         raise ValidationError(
@@ -143,6 +178,8 @@ def _validate_length(value, field, min_len, max_len):
 
 
 def _validate_choice(value, field, allowed):
+    value = _validate_string(value, field)
+
     if value not in allowed:
         raise ValidationError(
             f'{field} must be one of the supported values',

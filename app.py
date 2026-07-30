@@ -1,5 +1,4 @@
 from flask import Flask, jsonify, request
-from datetime import datetime, timezone
 import db
 from validators import (
     validate_create,
@@ -142,17 +141,22 @@ def update_issue(issue_id):
         }), 404
 
     data = request.get_json(silent=True)
+
     if data is None:
         raise ValidationError('Request body must be valid JSON')
 
     validate_update(data)
 
     set_clause = ', '.join(f'{field} = ?' for field in data)
-    values = list(data.values()) + \
-        [datetime.now(timezone.utc).isoformat(), issue_id]
+    values = list(data.values()) + [issue_id]
 
     db.execute_db(
-        f'UPDATE issues SET {set_clause}, updated_at = ? WHERE id = ?',
+        f'''
+        UPDATE issues
+        SET {set_clause},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+        ''',
         tuple(values)
     )
 
