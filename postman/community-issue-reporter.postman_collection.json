@@ -13,6 +13,21 @@
       "item": [
         {
           "name": "GET /health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Returns status 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
           "request": {
             "auth": {
               "type": "noauth"
@@ -20,15 +35,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/health",
-              "protocol": "http",
+              "raw": "{{base_url}}/health",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "health"
               ]
@@ -43,6 +53,38 @@
       "item": [
         {
           "name": "POST /issues",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "pm.test(\"Returns status 201\", function () {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Response has data and message fields\", function () {\r",
+                  "    pm.expect(jsonData).to.have.property(\"data\");\r",
+                  "    pm.expect(jsonData).to.have.property(\"message\");\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Issue has an id\", function () {\r",
+                  "    pm.expect(jsonData.data).to.have.property(\"id\");\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Default status is reported\", function () {\r",
+                  "    pm.expect(jsonData.data.status).to.eql(\"reported\");\r",
+                  "});\r",
+                  "\r",
+                  "pm.collectionVariables.set(\"issue_id\", jsonData.data.id);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
           "request": {
             "auth": {
               "type": "noauth"
@@ -51,7 +93,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"title\": \"Blocked drainage system\",\r\n    \"description\": \"The drainage system is blocked and causes flooding during rain.\",\r\n    \"category\": \"sanitation\",\r\n    \"location\": \"Achimota\",\r\n    \"priority\": \"high\"\r\n}",
+              "raw": "{\r\n    \"title\": \"Broken water pipe leakage\",\r\n    \"description\": \"A broken water pipe is leaking continuously and causing water wastage in the community.\",\r\n    \"category\": \"water\",\r\n    \"location\": \"Community Center Road\",\r\n    \"priority\": \"high\"\r\n}\r\n",
               "options": {
                 "raw": {
                   "language": "json"
@@ -59,15 +101,187 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/issues",
-              "protocol": "http",
+              "raw": "{{base_url}}/issues",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
+              "path": [
+                "issues"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create issues default",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "pm.test(\"Returns status 201\", function () {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Default status is reported\", function () {\r",
+                  "    pm.expect(jsonData.data.status).to.eql(\"reported\");\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Default priority is medium\", function () {\r",
+                  "    pm.expect(jsonData.data.priority).to.eql(\"medium\");\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"title\": \"Broken street light\",\r\n  \"description\": \"The street light has not been working for three weeks\",\r\n  \"category\": \"electricity\",\r\n  \"location\": \"Accra\"\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/issues",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "issues"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Unsupported field",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();\r",
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));\r",
+                  "pm.test(\"Field is is_admin\", () => pm.expect(jsonData.field).to.eql(\"is_admin\"));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Broken road\", \"description\": \"A pothole is damaging vehicles\", \"category\": \"roads\", \"location\": \"Achimota\", \"is_admin\": true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/issues",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "issues"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Null title",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();\r",
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));\r",
+                  "pm.test(\"Message mentions string\", () => pm.expect(jsonData.message).to.include(\"must be a string\"));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": null, \"description\": \"A pothole is damaging vehicles\", \"category\": \"roads\", \"location\": \"Achimota\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/issues",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "issues"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Array Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();\r",
+                  "pm.test(\"Status is 400 not 500\", () => pm.response.to.have.status(400));\r",
+                  "pm.test(\"Field is category\", () => pm.expect(jsonData.field).to.eql(\"category\"));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Broken road\", \"description\": \"A pothole is damaging vehicles\", \"category\": [\"roads\"], \"location\": \"Achimota\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/issues",
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "issues"
               ]
@@ -82,6 +296,37 @@
       "item": [
         {
           "name": "GET /issues",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "pm.test(\"Status is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Response has data and message\", function () {\r",
+                  "    pm.expect(jsonData).to.have.property(\"data\");\r",
+                  "    pm.expect(jsonData).to.have.property(\"message\");\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Data is an array\", function () {\r",
+                  "    pm.expect(jsonData.data).to.be.an(\"array\");\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Created record is in the list\", function () {\r",
+                  "    const ids = jsonData.data.map(function (issue) { return issue.id; });\r",
+                  "    pm.expect(ids).to.include(pm.collectionVariables.get(\"issue_id\"));\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
           "protocolProfileBehavior": {
             "disableBodyPruning": true
           },
@@ -96,15 +341,10 @@
               "raw": "{\r\n  \"title\": \"Broken street light\",\r\n  \"description\": \"The street light has not been working for three weeks\",\r\n  \"category\": \"electricity\",\r\n  \"location\": \"Accra\"\r\n}"
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/issues",
-              "protocol": "http",
+              "raw": "{{base_url}}/issues",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "issues"
               ]
@@ -114,6 +354,31 @@
         },
         {
           "name": "GET /issues/<id>",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "pm.test(\"Status is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Returned issue has matching id\", function () {\r",
+                  "    pm.expect(jsonData.data.id).to.eql(pm.collectionVariables.get(\"issue_id\"));\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Message is correct\", function () {\r",
+                  "    pm.expect(jsonData.message).to.eql(\"Issue retrieved successfully\");\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
           "protocolProfileBehavior": {
             "disableBodyPruning": true
           },
@@ -125,21 +390,16 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n  \"title\": \"Broken street light\",\r\n  \"description\": \"The street light has not been working for three weeks\",\r\n  \"category\": \"electricity\",\r\n  \"location\": \"Accra\"\r\n}"
+              "raw": ""
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/issues/1",
-              "protocol": "http",
+              "raw": "{{base_url}}/issues/{{issue_id}}",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "issues",
-                "1"
+                "{{issue_id}}"
               ]
             }
           },
@@ -147,6 +407,31 @@
         },
         {
           "name": "GET /issues/not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "pm.test(\"Status is 404\", function () {\r",
+                  "    pm.response.to.have.status(404);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Error is NotFound\", function () {\r",
+                  "    pm.expect(jsonData.error).to.eql(\"NotFound\");\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Has message field\", function () {\r",
+                  "    pm.expect(jsonData).to.have.property(\"message\");\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
           "request": {
             "auth": {
               "type": "noauth"
@@ -154,15 +439,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/issues/11",
-              "protocol": "http",
+              "raw": "{{base_url}}/issues/11",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "issues",
                 "11"
@@ -178,6 +458,36 @@
       "item": [
         {
           "name": "PATCH /issues/<id>",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "pm.test(\"Status is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Status field was updated\", function () {\r",
+                  "    pm.expect(jsonData.data.status).to.eql(\"in_progress\");\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Title still exists and was not wiped out\", function () {\r",
+                  "    pm.expect(jsonData.data.title).to.exist;\r",
+                  "    pm.expect(jsonData.data.title).to.not.be.empty;\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Message is correct\", function () {\r",
+                  "    pm.expect(jsonData.message).to.eql(\"Issue updated successfully\");\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
           "request": {
             "auth": {
               "type": "noauth"
@@ -186,7 +496,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"status\": \"in_progress\",\r\n    \"priority\": \"medium\"\r\n}",
+              "raw": "{\r\n  \"status\": \"in_progress\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -194,18 +504,54 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/issues/1",
-              "protocol": "http",
+              "raw": "{{base_url}}/issues/{{issue_id}}",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "issues",
-                "1"
+                "{{issue_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Empty body",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();\r",
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/issues/{{issue_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "issues",
+                "{{issue_id}}"
               ]
             }
           },
@@ -218,6 +564,27 @@
       "item": [
         {
           "name": "DELETE /issues/<id>",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "pm.test(\"Status is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Confirmation message present\", function () {\r",
+                  "    pm.expect(jsonData.message).to.include(\"deleted successfully\");\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
           "request": {
             "auth": {
               "type": "noauth"
@@ -225,18 +592,56 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/issues/3",
-              "protocol": "http",
+              "raw": "{{base_url}}/issues/{{issue_id}}",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "issues",
-                "3"
+                "{{issue_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get after delete",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "pm.test(\"Status is 404\", function () {\r",
+                  "    pm.response.to.have.status(404);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Error is NotFound\", function () {\r",
+                  "    pm.expect(jsonData.error).to.eql(\"NotFound\");\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Deleted record cannot be retrieved\", function () {\r",
+                  "    pm.response.to.have.status(404);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/issues/{{issue_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "issues",
+                "{{issue_id}}"
               ]
             }
           },
@@ -248,7 +653,30 @@
       "name": "Filters",
       "item": [
         {
-          "name": "filter_by_category_roads",
+          "name": "filter_by_category_electricity",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "pm.test(\"Status is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"All items have category roads\", function () {\r",
+                  "    jsonData.data.forEach(function (issue) {\r",
+                  "        pm.expect(issue.category).to.eql(\"electricity\");\r",
+                  "    });\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
           "request": {
             "auth": {
               "type": "noauth"
@@ -256,22 +684,17 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/issues?category=roads",
-              "protocol": "http",
+              "raw": "{{base_url}}/issues?category=electricity",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "issues"
               ],
               "query": [
                 {
                   "key": "category",
-                  "value": "roads"
+                  "value": "electricity"
                 }
               ]
             }
@@ -279,7 +702,30 @@
           "response": []
         },
         {
-          "name": "filter_by_priority_medium",
+          "name": "filter_by_priority_high",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "pm.test(\"Status is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"All items have priority medium\", function () {\r",
+                  "    jsonData.data.forEach(function (issue) {\r",
+                  "        pm.expect(issue.priority).to.eql(\"high\");\r",
+                  "    });\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
           "request": {
             "auth": {
               "type": "noauth"
@@ -287,22 +733,17 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/issues?priority=medium",
-              "protocol": "http",
+              "raw": "{{base_url}}/issues?priority=high",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "issues"
               ],
               "query": [
                 {
                   "key": "priority",
-                  "value": "medium"
+                  "value": "high"
                 }
               ]
             }
@@ -311,6 +752,29 @@
         },
         {
           "name": "filter_by_status_reported",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "pm.test(\"Status is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"All items have status reported\", function () {\r",
+                  "    jsonData.data.forEach(function (issue) {\r",
+                  "        pm.expect(issue.status).to.eql(\"reported\");\r",
+                  "    });\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
           "request": {
             "auth": {
               "type": "noauth"
@@ -318,15 +782,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/issues?status=reported",
-              "protocol": "http",
+              "raw": "{{base_url}}/issues?status=reported",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "issues"
               ],
@@ -334,6 +793,65 @@
                 {
                   "key": "status",
                   "value": "reported"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "filter_by_category&status&priority",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "pm.test(\"Status is 200\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"All items match all three filters\", function () {\r",
+                  "    jsonData.data.forEach(function (issue) {\r",
+                  "        pm.expect(issue.category).to.eql(\"sanitation\");\r",
+                  "        pm.expect(issue.status).to.eql(\"reported\");\r",
+                  "        pm.expect(issue.priority).to.eql(\"high\");\r",
+                  "    });\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/issues?category=sanitation&status=reported&priority=high",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "issues"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "sanitation"
+                },
+                {
+                  "key": "status",
+                  "value": "reported"
+                },
+                {
+                  "key": "priority",
+                  "value": "high"
                 }
               ]
             }
@@ -347,6 +865,31 @@
       "item": [
         {
           "name": "Description_missing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "pm.test(\"Status is 400\", function () {\r",
+                  "    pm.response.to.have.status(400);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Error is ValidationError\", function () {\r",
+                  "    pm.expect(jsonData.error).to.eql(\"ValidationError\");\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Field is description\", function () {\r",
+                  "    pm.expect(jsonData.field).to.eql(\"description\");\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
           "request": {
             "auth": {
               "type": "noauth"
@@ -363,15 +906,118 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/issues",
-              "protocol": "http",
+              "raw": "{{base_url}}/issues",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
+              "path": [
+                "issues"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Missing_title",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "pm.test(\"Status is 400\", function () {\r",
+                  "    pm.response.to.have.status(400);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Error is ValidationError\", function () {\r",
+                  "    pm.expect(jsonData.error).to.eql(\"ValidationError\");\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Field is title\", function () {\r",
+                  "    pm.expect(jsonData.field).to.eql(\"title\");\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"description\": \"The road has many potholes and needs urgent repair.\",\r\n    \"category\": \"roads\",\r\n    \"location\": \"Amasaman\",\r\n    \"priority\": \"high\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/issues",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "issues"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid_category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "pm.test(\"Status is 400\", function () {\r",
+                  "    pm.response.to.have.status(400);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Error is ValidationError\", function () {\r",
+                  "    pm.expect(jsonData.error).to.eql(\"ValidationError\");\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Field is category\", function () {\r",
+                  "    pm.expect(jsonData.field).to.eql(\"category\");\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"title\": \"Broken traffic lights\",\r\n    \"description\": \"The traffic lights at the junction are not functioning properly.\",\r\n    \"category\": \"transportation\",\r\n    \"location\": \"Accra\",\r\n    \"priority\": \"medium\"\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/issues",
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "issues"
               ]
@@ -380,6 +1026,12 @@
           "response": []
         }
       ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "issue_id",
+      "value": ""
     }
   ]
 }
